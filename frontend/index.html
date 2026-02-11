@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K8s Todo App</title>
+    <meta name="description"
+        content="A production-ready Todo application deployed on Kubernetes with a Go backend and PostgreSQL.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 3rem 1rem;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: #e0e0e0;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 520px;
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 2rem;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+        }
+
+        h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 0.3rem;
+            background: linear-gradient(90deg, #a78bfa, #60a5fa);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.4);
+            margin-bottom: 1.5rem;
+            letter-spacing: 0.5px;
+        }
+
+        /* ── Input Row ─────────────────────────────────── */
+        .input-row {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .input-row input {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            color: #f0f0f0;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .input-row input::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        .input-row input:focus {
+            border-color: #a78bfa;
+            box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.15);
+        }
+
+        .btn-add {
+            padding: 0.75rem 1.3rem;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #a78bfa, #7c3aed);
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            white-space: nowrap;
+        }
+
+        .btn-add:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 14px rgba(124, 58, 237, 0.4);
+        }
+
+        .btn-add:active {
+            transform: scale(0.97);
+        }
+
+        /* ── Todo List ─────────────────────────────────── */
+        .todo-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            transition: background 0.2s, transform 0.2s, opacity 0.3s;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .todo-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .todo-item.completed .task-text {
+            text-decoration: line-through;
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        .task-text {
+            flex: 1;
+            font-size: 0.95rem;
+            cursor: pointer;
+            user-select: none;
+            transition: color 0.2s;
+        }
+
+        /* Custom checkbox */
+        .check-circle {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+            flex-shrink: 0;
+        }
+
+        .check-circle:hover {
+            border-color: #a78bfa;
+        }
+
+        .todo-item.completed .check-circle {
+            border-color: #34d399;
+            background: #34d399;
+        }
+
+        .check-circle svg {
+            width: 12px;
+            height: 12px;
+            fill: none;
+            stroke: #fff;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .todo-item.completed .check-circle svg {
+            opacity: 1;
+        }
+
+        .btn-delete {
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 6px;
+            transition: color 0.2s, background 0.2s;
+            display: flex;
+            align-items: center;
+        }
+
+        .btn-delete:hover {
+            color: #f87171;
+            background: rgba(248, 113, 113, 0.1);
+        }
+
+        .btn-delete svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        /* ── Empty State ───────────────────────────────── */
+        .empty {
+            text-align: center;
+            padding: 2rem 0;
+            color: rgba(255, 255, 255, 0.25);
+            font-size: 0.9rem;
+        }
+
+        /* ── Counter ───────────────────────────────────── */
+        .counter {
+            margin-top: 1rem;
+            text-align: center;
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        /* ── Error Banner ────────────────────────────────── */
+        .error-banner {
+            background: rgba(248, 113, 113, 0.15);
+            border: 1px solid rgba(248, 113, 113, 0.4);
+            border-radius: 12px;
+            padding: 0.75rem 1rem;
+            margin-bottom: 1rem;
+            color: #f87171;
+            font-size: 0.85rem;
+            display: none;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .error-banner .error-title {
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+            font-size: 0.9rem;
+        }
+
+        .error-banner .error-detail {
+            color: rgba(248, 113, 113, 0.8);
+            font-size: 0.8rem;
+            word-break: break-word;
+        }
+
+        .error-banner .error-source {
+            margin-top: 0.4rem;
+            font-size: 0.75rem;
+            color: rgba(255, 200, 100, 0.9);
+            font-weight: 500;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Todo</h1>
+            <p class="subtitle">KUBERNETES · GO · POSTGRES</p>
+
+            <div class="error-banner" id="errorBanner">
+                <div class="error-title">⚠️ Backend Error</div>
+                <div class="error-detail" id="errorDetail"></div>
+                <div class="error-source" id="errorSource"></div>
+            </div>
+
+            <div class="input-row">
+                <input type="text" id="todoInput" placeholder="What needs to be done?"
+                    onkeydown="if(event.key==='Enter') addTodo()" />
+                <button class="btn-add" onclick="addTodo()">Add</button>
+            </div>
+
+            <div class="todo-list" id="todoList"></div>
+            <div class="counter" id="counter"></div>
+        </div>
+    </div>
+
+    <script>
+        // In K8s / Nginx setup, /api is proxied to the backend service
+        const API = '/api';
+        let retryTimer = null;
+
+        function showError(message, detail, source) {
+            const banner = document.getElementById('errorBanner');
+            document.getElementById('errorDetail').textContent = detail || message;
+            const sourceEl = document.getElementById('errorSource');
+            if (source) {
+                sourceEl.textContent = '🔑 Password source: ' + source;
+                sourceEl.style.display = 'block';
+            } else {
+                sourceEl.style.display = 'none';
+            }
+            banner.style.display = 'block';
+
+            // Auto-retry every 5 seconds
+            if (!retryTimer) {
+                retryTimer = setInterval(() => fetchTodos(), 5000);
+            }
+        }
+
+        function hideError() {
+            document.getElementById('errorBanner').style.display = 'none';
+            if (retryTimer) {
+                clearInterval(retryTimer);
+                retryTimer = null;
+            }
+        }
+
+        async function fetchTodos() {
+            try {
+                const res = await fetch(`${API}/todos`);
+                if (!res.ok) {
+                    let errMsg = `HTTP ${res.status}: ${res.statusText}`;
+                    let source = null;
+                    try {
+                        const body = await res.json();
+                        errMsg = body.error || errMsg;
+                        source = body.passwordSource || null;
+                    } catch (e) { }
+                    showError(errMsg, errMsg, source);
+                    return;
+                }
+                hideError();
+                const todos = await res.json();
+                render(todos);
+            } catch (err) {
+                console.error(err);
+                showError('Cannot reach backend', err.message, null);
+            }
+        }
+
+        function render(todos) {
+            const list = document.getElementById('todoList');
+            const counter = document.getElementById('counter');
+            list.innerHTML = '';
+
+            if (!todos || todos.length === 0) {
+                list.innerHTML = '<div class="empty">No todos yet — add one above ✨</div>';
+                counter.textContent = '';
+                return;
+            }
+
+            const remaining = todos.filter(t => !t.completed).length;
+            counter.textContent = `${remaining} of ${todos.length} remaining`;
+
+            todos.forEach(todo => {
+                const div = document.createElement('div');
+                div.className = 'todo-item' + (todo.completed ? ' completed' : '');
+
+                div.innerHTML = `
+                    <div class="check-circle" onclick="toggleTodo(${todo.id})">
+                        <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                    </div>
+                    <span class="task-text" onclick="toggleTodo(${todo.id})">${escapeHtml(todo.task)}</span>
+                    <button class="btn-delete" onclick="deleteTodo(${todo.id})" title="Delete">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                        </svg>
+                    </button>`;
+                list.appendChild(div);
+            });
+        }
+
+        async function addTodo() {
+            const input = document.getElementById('todoInput');
+            const task = input.value.trim();
+            if (!task) return;
+            try {
+                const res = await fetch(`${API}/todos`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ task })
+                });
+                if (!res.ok) {
+                    let errMsg = 'Failed to add todo';
+                    try { const b = await res.json(); errMsg = b.error || errMsg; } catch (e) { }
+                    showError(errMsg, errMsg, null);
+                    return;
+                }
+                input.value = '';
+                fetchTodos();
+            } catch (err) {
+                console.error(err);
+                showError('Cannot reach backend', err.message, null);
+            }
+        }
+
+        async function deleteTodo(id) {
+            try {
+                await fetch(`${API}/todos/${id}`, { method: 'DELETE' });
+                fetchTodos();
+            } catch (err) { console.error(err); }
+        }
+
+        async function toggleTodo(id) {
+            try {
+                await fetch(`${API}/todos/${id}`, { method: 'PATCH' });
+                fetchTodos();
+            } catch (err) { console.error(err); }
+        }
+
+        function escapeHtml(str) {
+            const d = document.createElement('div');
+            d.textContent = str;
+            return d.innerHTML;
+        }
+
+        fetchTodos();
+    </script>
+</body>
+
+</html>
